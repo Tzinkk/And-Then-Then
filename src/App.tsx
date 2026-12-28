@@ -4,7 +4,13 @@
  */
 
 import { useEffect, useState } from 'react';
-import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  User,
+  browserPopupRedirectResolver,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -79,9 +85,6 @@ export default function App() {
 
   const openAdmin = () => {
     setActiveWineId(null);
-    if (window.location.hash !== '#staff') {
-      window.location.hash = 'staff';
-    }
     setShowAdmin(true);
   };
 
@@ -196,11 +199,32 @@ export default function App() {
   const handleSignIn = async () => {
     setAuthError('');
     try {
-      await signInWithPopup(auth, googleProvider);
+      // Keep the page URL clean of #staff while launching the OAuth popup handler
+      if (window.location.hash === '#staff') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      if (code === 'auth/popup-blocked') {
+        setAuthError('Popup was blocked by your browser. Please allow popups and try again.');
+        return;
+      }
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `This domain (${window.location.hostname}) is not authorized in Firebase Console > Authentication > Settings > Authorized domains.`
+        );
+        return;
+      }
       setAuthError(
-        err instanceof Error && err.message.includes('popup-closed')
-          ? ''
+        code
+          ? `Sign-in failed (${code}). Try opening the app in a regular browser tab (not private mode).`
           : 'Sign-in could not be completed. Please try again.'
       );
     }
