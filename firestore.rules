@@ -1,0 +1,181 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'thawzinkoko11998@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedStringList(data, key, maxItems) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxItems &&
+        (data[key].size() == 0 || data[key][0] is string)
+      );
+    }
+
+    function isValidImagePath(url) {
+      return url is string &&
+        url.size() >= 1 &&
+        url.size() <= 200000 &&
+        (
+          url.matches('^/src/assets/images/[a-zA-Z0-9_\\-\\.]+$') ||
+          url.matches('^https://.+') ||
+          url.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        );
+    }
+
+    // --- Validation Blueprint: Wine ---
+    function isValidWine(data) {
+      return data.keys().hasAll([
+        'name', 'vintage', 'category', 'producer', 'region', 'country',
+        'volumeMl', 'priceThb', 'stockStatus', 'visibility', 'image',
+        'shortNote', 'body', 'acidity', 'tanninOrDrynessLabel',
+        'tanninOrDryness', 'createdBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name', 'vintage', 'category', 'producer', 'region', 'subRegion',
+        'country', 'appellation', 'varietal', 'volumeMl', 'abv', 'priceThb',
+        'stockStatus', 'visibility', 'servingTemp', 'decanting', 'image',
+        'shortNote', 'nose', 'palate', 'finish', 'keyDescriptors', 'body',
+        'acidity', 'tanninOrDrynessLabel', 'tanninOrDryness', 'pairings',
+        'producerNote', 'regionNote', 'sortOrder', 'createdBy', 'createdAt',
+        'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+      data.vintage is string && data.vintage.size() >= 1 && data.vintage.size() <= 12 &&
+      data.category in [
+        'red',
+        'white',
+        'natural_red',
+        'natural_white',
+        'orange',
+        'rose',
+        'pet_nat',
+        'sparkling'
+      ] &&
+      data.producer is string && data.producer.size() >= 1 && data.producer.size() <= 120 &&
+      data.region is string && data.region.size() >= 1 && data.region.size() <= 80 &&
+      isOptionalString(data, 'subRegion', 80) &&
+      data.country is string && data.country.size() >= 1 && data.country.size() <= 60 &&
+      isOptionalString(data, 'appellation', 80) &&
+      isOptionalString(data, 'varietal', 120) &&
+      data.volumeMl is number && data.volumeMl >= 50 && data.volumeMl <= 15000 &&
+      isOptionalString(data, 'abv', 12) &&
+      data.priceThb is number && data.priceThb > 0 && data.priceThb <= 10000000 &&
+      data.stockStatus in ['in_stock', 'out_of_stock'] &&
+      data.visibility == 'public' &&
+      isOptionalString(data, 'servingTemp', 24) &&
+      isOptionalString(data, 'decanting', 160) &&
+      isValidImagePath(data.image) &&
+      data.shortNote is string && data.shortNote.size() >= 1 && data.shortNote.size() <= 300 &&
+      isOptionalString(data, 'nose', 600) &&
+      isOptionalString(data, 'palate', 600) &&
+      isOptionalString(data, 'finish', 600) &&
+      isBoundedStringList(data, 'keyDescriptors', 6) &&
+      data.body is number && data.body >= 1 && data.body <= 5 &&
+      data.acidity is number && data.acidity >= 1 && data.acidity <= 5 &&
+      data.tanninOrDrynessLabel in ['Tannin', 'Dryness'] &&
+      data.tanninOrDryness is number && data.tanninOrDryness >= 1 && data.tanninOrDryness <= 5 &&
+      isBoundedStringList(data, 'pairings', 6) &&
+      isOptionalString(data, 'producerNote', 600) &&
+      isOptionalString(data, 'regionNote', 600) &&
+      (!('sortOrder' in data) || (data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100000)) &&
+      data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // --- Validation Blueprint: CatalogMeta ---
+    function isValidCatalogMeta(data) {
+      return data.keys().hasAll(['seeded', 'visibility', 'updatedAt']) &&
+        data.keys().hasOnly(['seeded', 'visibility', 'updatedAt']) &&
+        data.seeded is bool &&
+        data.visibility == 'public' &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- /wines/{wineId} ---
+    match /wines/{wineId} {
+      // Public storefront catalog (zero PII; list strictly enforces visibility == 'public')
+      allow get: if isValidId(wineId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+
+      allow create: if isAdmin() &&
+        isValidId(wineId) &&
+        isValidWine(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(wineId) &&
+        isValidWine(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action: Toggle stock status
+          incoming().diff(existing()).affectedKeys().hasOnly(['stockStatus', 'updatedAt']) ||
+          // Action: Update wine details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'vintage', 'category', 'producer', 'region', 'subRegion',
+            'country', 'appellation', 'varietal', 'volumeMl', 'abv', 'priceThb',
+            'stockStatus', 'servingTemp', 'decanting', 'image', 'shortNote',
+            'nose', 'palate', 'finish', 'keyDescriptors', 'body', 'acidity',
+            'tanninOrDrynessLabel', 'tanninOrDryness', 'pairings',
+            'producerNote', 'regionNote', 'sortOrder', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isAdmin() && isValidId(wineId);
+    }
+
+    // --- /meta/{docId} ---
+    match /meta/{docId} {
+      allow get: if isValidId(docId) && resource.data.visibility == 'public';
+      allow create, update: if isAdmin() &&
+        docId == 'catalog' &&
+        isValidCatalogMeta(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow list, delete: if false;
+    }
+
+    // --- /admins/{userId} ---
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,266 @@
+{
+  "entities": {
+    "Wine": {
+      "title": "Wine",
+      "description": "A wine bottle entry in the And Then &Then catalog with transparent Thai Baht pricing, producer, region, tasting notes, and live stock availability.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Wine title or cuvée name."
+        },
+        "vintage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "description": "Harvest year (e.g., 2019) or NV."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "red",
+            "white",
+            "natural_red",
+            "natural_white",
+            "orange",
+            "rose",
+            "pet_nat",
+            "sparkling"
+          ],
+          "description": "Wine style category."
+        },
+        "producer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Winery, domaine, or grower name."
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Primary wine region."
+        },
+        "subRegion": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Village or sub-region."
+        },
+        "country": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Country of origin."
+        },
+        "appellation": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Classification or appellation."
+        },
+        "varietal": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Grape variety or blend."
+        },
+        "volumeMl": {
+          "type": "number",
+          "description": "Bottle volume in milliliters."
+        },
+        "abv": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 12,
+          "description": "Alcohol by volume percentage string."
+        },
+        "priceThb": {
+          "type": "number",
+          "description": "Bottle price in Thai Baht."
+        },
+        "stockStatus": {
+          "type": "string",
+          "enum": ["in_stock", "out_of_stock"],
+          "description": "Current shop availability status."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Catalog visibility scope."
+        },
+        "servingTemp": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "description": "Recommended serving temperature."
+        },
+        "decanting": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Decanting or serving preparation note."
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200000,
+          "description": "Local studio asset path, HTTPS image URL, or compact compressed data URL."
+        },
+        "shortNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Compact tasting note summary shown on catalog row."
+        },
+        "nose": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Aroma tasting notes."
+        },
+        "palate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Palate tasting notes."
+        },
+        "finish": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Finish tasting notes."
+        },
+        "keyDescriptors": {
+          "type": "array",
+          "description": "Short tasting note descriptors (max 6 items)."
+        },
+        "body": {
+          "type": "number",
+          "description": "Body scale from 1 to 5."
+        },
+        "acidity": {
+          "type": "number",
+          "description": "Acidity scale from 1 to 5."
+        },
+        "tanninOrDrynessLabel": {
+          "type": "string",
+          "enum": ["Tannin", "Dryness"],
+          "description": "Label for third structural scale."
+        },
+        "tanninOrDryness": {
+          "type": "number",
+          "description": "Tannin or dryness scale from 1 to 5."
+        },
+        "pairings": {
+          "type": "array",
+          "description": "Food pairing suggestions (max 6 items)."
+        },
+        "producerNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Producer background note."
+        },
+        "regionNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Regional terroir note."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display sort index."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the shop owner who created the bottle entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "name",
+        "vintage",
+        "category",
+        "producer",
+        "region",
+        "country",
+        "volumeMl",
+        "priceThb",
+        "stockStatus",
+        "visibility",
+        "image",
+        "shortNote",
+        "body",
+        "acidity",
+        "tanninOrDrynessLabel",
+        "tanninOrDryness",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CatalogMeta": {
+      "title": "CatalogMeta",
+      "description": "Singleton catalog state flag indicating whether starter wines were seeded.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "True once starter catalog data has been initialized in Firestore."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Read scope."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of catalog initialization."
+        }
+      },
+      "required": ["seeded", "visibility", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Optional explicit shop administrator allowlist document keyed by UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Administrator role."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/wines/{wineId}": {
+      "schema": { "$ref": "#/entities/Wine" },
+      "description": "Public wine catalog items managed by the verified shop owner."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/CatalogMeta" },
+      "description": "Catalog metadata sentinel document (e.g., /meta/catalog)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Read-only admin role marker keyed by Firebase Auth UID."
+    }
+  }
+}

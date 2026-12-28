@@ -1,0 +1,6 @@
+{
+  "name": "And Then &Then",
+  "description": "Curated fine wine catalog featuring producers, regions, transparent pricing, and bilingual tasting notes for And Then &Then.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
