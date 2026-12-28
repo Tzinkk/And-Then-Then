@@ -8,25 +8,6 @@ interface WineDetailDrawerProps {
   onClose: () => void;
 }
 
-function StructureMeter({ label, level }: { label: string; level: number }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <span className="text-xs text-ink-muted w-20 shrink-0">{label}</span>
-      <div className="flex items-center gap-1.5 flex-1" aria-label={`${label}: ${level} out of 5`}>
-        {[1, 2, 3, 4, 5].map((step) => (
-          <span
-            key={step}
-            className={`h-1.5 flex-1 rounded-[1px] ${step <= level ? 'bg-burgundy' : 'bg-line'}`}
-          />
-        ))}
-      </div>
-      <span className="text-xs text-ink-subtle tabular-nums w-7 text-right shrink-0">
-        {level}/5
-      </span>
-    </div>
-  );
-}
-
 export function WineDetailDrawer({ wine, onClose }: WineDetailDrawerProps) {
   useEffect(() => {
     if (!wine) return;
@@ -164,15 +145,6 @@ export function WineDetailDrawer({ wine, onClose }: WineDetailDrawerProps) {
                   <p className="text-ink">{wine.tastingNotes.finish}</p>
                 </div>
               )}
-            </div>
-
-            <div className="pt-3 border-t border-line/70 space-y-2.5">
-              <StructureMeter label="Body" level={wine.structure.body} />
-              <StructureMeter label="Acidity" level={wine.structure.acidity} />
-              <StructureMeter
-                label={wine.structure.tanninOrDrynessLabel}
-                level={wine.structure.tanninOrDryness}
-              />
             </div>
           </section>
 
