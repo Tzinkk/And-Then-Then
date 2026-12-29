@@ -67,12 +67,12 @@ export function WineDetailDrawer({ wine, onClose }: WineDetailDrawerProps) {
         <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
           {/* Compact horizontal bottle header */}
           <div className="flex items-start gap-5">
-            <div className="w-24 sm:w-28 aspect-[3/4] shrink-0 bg-plinth overflow-hidden rounded-sm">
+            <div className="w-24 sm:w-28 aspect-[3/4] shrink-0 bg-transparent overflow-hidden">
               <WineImage
                 src={wine.image}
                 alt={`${wine.name} ${wine.vintage} bottle`}
                 fallbackTitle={wine.name}
-                className={`w-full h-full object-cover object-center ${
+                className={`w-full h-full object-contain object-center mix-blend-multiply ${
                   isOut ? 'opacity-45 grayscale' : ''
                 }`}
               />

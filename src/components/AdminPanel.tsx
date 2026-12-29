@@ -382,11 +382,11 @@ export function AdminPanel({
                       }`}
                     >
                       <div className="flex items-center gap-3.5 flex-1 min-w-0">
-                        <div className="w-12 h-16 shrink-0 bg-plinth rounded-[2px] overflow-hidden">
+                        <div className="w-12 h-16 shrink-0 bg-transparent overflow-hidden">
                           <WineImage
                             src={wine.image}
                             alt={wine.name}
-                            className={`w-full h-full object-cover object-center ${
+                            className={`w-full h-full object-contain object-center mix-blend-multiply ${
                               isOut ? 'opacity-40 grayscale' : ''
                             }`}
                           />

@@ -90,22 +90,136 @@ export function CatalogSection({
       return searchable.includes(query);
     });
 
-    const sorted = [...list];
-    if (sortBy === 'price-asc') {
-      sorted.sort((a, b) => a.priceThb - b.priceThb);
-    } else if (sortBy === 'price-desc') {
-      sorted.sort((a, b) => b.priceThb - a.priceThb);
-    } else if (sortBy === 'vintage-desc') {
-      sorted.sort((a, b) => {
+    const compareWines = (a: WineItem, b: WineItem) => {
+      if (sortBy === 'price-asc') return a.priceThb - b.priceThb;
+      if (sortBy === 'price-desc') return b.priceThb - a.priceThb;
+      if (sortBy === 'vintage-desc') {
         const va = a.vintage === 'NV' ? 9999 : Number(a.vintage);
         const vb = b.vintage === 'NV' ? 9999 : Number(b.vintage);
         return vb - va;
-      });
-    } else {
-      sorted.sort((a, b) => (a.sortOrder ?? 1000) - (b.sortOrder ?? 1000));
-    }
-    return sorted;
+      }
+      return (a.sortOrder ?? 1000) - (b.sortOrder ?? 1000);
+    };
+
+    return [...list].sort(compareWines);
   }, [wines, category, stockFilter, region, producer, search, sortBy]);
+
+  const inStockWines = useMemo(
+    () => filteredWines.filter((w) => w.stockStatus === 'in_stock'),
+    [filteredWines]
+  );
+
+  const outOfStockWines = useMemo(
+    () => filteredWines.filter((w) => w.stockStatus === 'out_of_stock'),
+    [filteredWines]
+  );
+
+  const renderWineRow = (wine: WineItem) => {
+    const isOut = wine.stockStatus === 'out_of_stock';
+
+    return (
+      <article
+        key={wine.id}
+        className={`group flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-5 p-3.5 sm:px-5 sm:py-4 transition-colors duration-200 ${
+          isOut ? 'bg-canvas/75 hover:bg-canvas' : 'bg-surface hover:bg-canvas/45'
+        }`}
+      >
+        {/* Left: compact thumbnail + core info */}
+        <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 flex-1 min-w-0">
+          <button
+            type="button"
+            onClick={() => onSelectWine(wine)}
+            aria-label={`View details for ${wine.name}`}
+            className="w-16 h-[86px] sm:w-[68px] sm:h-[90px] shrink-0 bg-transparent overflow-hidden cursor-pointer block border-0 shadow-none"
+          >
+            <WineImage
+              src={wine.image}
+              alt={`${wine.name} ${wine.vintage} by ${wine.producer}`}
+              fallbackTitle={wine.name}
+              className={`w-full h-full object-contain object-center mix-blend-multiply transition-all duration-300 ${
+                isOut ? 'opacity-40 grayscale' : 'opacity-100 group-hover:scale-[1.05]'
+              }`}
+            />
+          </button>
+
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className={`text-[11px] truncate ${isOut ? 'text-ink-subtle/80' : 'text-ink-subtle'}`}>
+              {CATEGORY_LABELS[wine.category]}
+              <span className="mx-1.5" aria-hidden="true">·</span>
+              <span className="tabular-nums">{wine.vintage}</span>
+              <span className="mx-1.5" aria-hidden="true">·</span>
+              <span>{wine.varietal || 'House Blend'}</span>
+              <span className="mx-1.5" aria-hidden="true">·</span>
+              <span className="tabular-nums">{wine.abv}</span>
+              <span className="mx-1.5" aria-hidden="true">·</span>
+              <span className={`font-medium ${isOut ? 'text-ink-subtle' : 'text-[#1E5631]'}`}>
+                {isOut ? 'Out of Stock' : 'In Stock'}
+              </span>
+            </p>
+
+            <h3
+              className={`font-display text-xl font-semibold leading-tight truncate ${
+                isOut ? 'text-ink-subtle' : 'text-ink'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => onSelectWine(wine)}
+                className="hover:text-burgundy transition-colors cursor-pointer text-left truncate max-w-full"
+              >
+                {wine.name}
+              </button>
+            </h3>
+
+            <p className="text-xs text-ink-muted truncate">
+              <span className={`font-medium ${isOut ? 'text-ink-subtle' : 'text-ink'}`}>
+                {wine.producer}
+              </span>
+              <span className="mx-1.5 text-ink-subtle" aria-hidden="true">·</span>
+              <span className={isOut ? 'text-ink-subtle' : ''}>
+                {wine.subRegion ? `${wine.subRegion}, ` : ''}
+                {wine.region}, {wine.country}
+              </span>
+            </p>
+
+            <p
+              className={`text-[12.5px] line-clamp-1 leading-snug pt-0.5 ${
+                isOut ? 'text-ink-subtle' : 'text-ink-muted'
+              }`}
+            >
+              {wine.shortNote}
+            </p>
+          </div>
+        </div>
+
+        {/* Right: Baht price + actions */}
+        <div className="flex sm:flex-col xl:flex-row items-center sm:items-end xl:items-center justify-between gap-3 sm:gap-2 xl:gap-5 shrink-0 pl-[78px] sm:pl-0">
+          <div className="sm:text-right shrink-0">
+            <p
+              className={`text-base sm:text-[17px] font-semibold tabular-nums leading-none ${
+                isOut ? 'text-ink-subtle' : 'text-ink'
+              }`}
+            >
+              {formatBaht(wine.priceThb)}
+            </p>
+            <p className="mt-1 text-[10.5px] text-ink-subtle tabular-nums whitespace-nowrap">
+              {wine.volumeMl} ml
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onSelectWine(wine)}
+              className="px-3.5 py-1.5 text-xs font-medium text-ink hover:text-burgundy border border-line hover:border-line-strong bg-surface rounded-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              View details
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  };
 
   return (
     <section id="catalog" className="max-w-7xl mx-auto px-5 sm:px-8 py-4 lg:py-6">
@@ -275,125 +389,28 @@ export function CatalogSection({
           )}
         </div>
       ) : (
-        <div className="mt-4 bg-surface border border-line rounded-sm divide-y divide-line overflow-hidden">
-          {filteredWines.map((wine) => {
-            const isOut = wine.stockStatus === 'out_of_stock';
+        <div className="mt-4 space-y-8">
+          {inStockWines.length > 0 && (
+            <div className="bg-surface border border-line rounded-sm divide-y divide-line overflow-hidden">
+              {inStockWines.map(renderWineRow)}
+            </div>
+          )}
 
-            return (
-              <article
-                key={wine.id}
-                className={`group flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-5 p-3.5 sm:px-5 sm:py-4 transition-colors duration-200 ${
-                  isOut
-                    ? 'bg-canvas/75 hover:bg-canvas'
-                    : 'bg-surface hover:bg-canvas/45'
-                }`}
-              >
-                {/* Left: compact thumbnail + core info */}
-                <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 flex-1 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => onSelectWine(wine)}
-                    aria-label={`View tasting notes for ${wine.name}`}
-                    className="w-16 h-[86px] sm:w-[68px] sm:h-[90px] shrink-0 bg-plinth rounded-[2px] overflow-hidden cursor-pointer block"
-                  >
-                    <WineImage
-                      src={wine.image}
-                      alt={`${wine.name} ${wine.vintage} by ${wine.producer}`}
-                      fallbackTitle={wine.name}
-                      className={`w-full h-full object-cover object-center transition-all duration-300 ${
-                        isOut
-                          ? 'opacity-40 grayscale'
-                          : 'opacity-100 group-hover:scale-[1.05]'
-                      }`}
-                    />
-                  </button>
-
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p
-                      className={`text-[11px] truncate ${
-                        isOut ? 'text-ink-subtle/80' : 'text-ink-subtle'
-                      }`}
-                    >
-                      {CATEGORY_LABELS[wine.category]}
-                      <span className="mx-1.5" aria-hidden="true">·</span>
-                      <span className="tabular-nums">{wine.vintage}</span>
-                      <span className="mx-1.5" aria-hidden="true">·</span>
-                      <span>{wine.varietal || 'House Blend'}</span>
-                      <span className="mx-1.5" aria-hidden="true">·</span>
-                      <span className="tabular-nums">{wine.abv}</span>
-                      <span className="mx-1.5" aria-hidden="true">·</span>
-                      <span
-                        className={`font-medium ${
-                          isOut ? 'text-ink-subtle' : 'text-[#1E5631]'
-                        }`}
-                      >
-                        {isOut ? 'Out of Stock' : 'In Stock'}
-                      </span>
-                    </p>
-
-                    <h3
-                      className={`font-display text-xl font-semibold leading-tight truncate ${
-                        isOut ? 'text-ink-subtle' : 'text-ink'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onSelectWine(wine)}
-                        className="hover:text-burgundy transition-colors cursor-pointer text-left truncate max-w-full"
-                      >
-                        {wine.name}
-                      </button>
-                    </h3>
-
-                    <p className="text-xs text-ink-muted truncate">
-                      <span className={`font-medium ${isOut ? 'text-ink-subtle' : 'text-ink'}`}>
-                        {wine.producer}
-                      </span>
-                      <span className="mx-1.5 text-ink-subtle" aria-hidden="true">·</span>
-                      <span className={isOut ? 'text-ink-subtle' : ''}>
-                        {wine.subRegion ? `${wine.subRegion}, ` : ''}
-                        {wine.region}, {wine.country}
-                      </span>
-                    </p>
-
-                    <p
-                      className={`text-[12.5px] line-clamp-1 leading-snug pt-0.5 ${
-                        isOut ? 'text-ink-subtle' : 'text-ink-muted'
-                      }`}
-                    >
-                      {wine.shortNote}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Right: Baht price + actions */}
-                <div className="flex sm:flex-col xl:flex-row items-center sm:items-end xl:items-center justify-between gap-3 sm:gap-2 xl:gap-5 shrink-0 pl-[78px] sm:pl-0">
-                  <div className="sm:text-right shrink-0">
-                    <p
-                      className={`text-base sm:text-[17px] font-semibold tabular-nums leading-none ${
-                        isOut ? 'text-ink-subtle' : 'text-ink'
-                      }`}
-                    >
-                      {formatBaht(wine.priceThb)}
-                    </p>
-                    <p className="mt-1 text-[10.5px] text-ink-subtle tabular-nums whitespace-nowrap">
-                      {wine.volumeMl} ml
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => onSelectWine(wine)}
-                      className="px-3.5 py-1.5 text-xs font-medium text-ink hover:text-burgundy border border-line hover:border-line-strong bg-surface rounded-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      Notes
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          {outOfStockWines.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between border-b border-line pb-2">
+                <h3 className="text-xs font-medium tracking-wide uppercase text-ink-subtle">
+                  Out of Stock
+                </h3>
+                <span className="text-xs text-ink-subtle tabular-nums">
+                  {outOfStockWines.length} {outOfStockWines.length === 1 ? 'bottle' : 'bottles'}
+                </span>
+              </div>
+              <div className="bg-canvas/75 border border-line rounded-sm divide-y divide-line overflow-hidden">
+                {outOfStockWines.map(renderWineRow)}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>

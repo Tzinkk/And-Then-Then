@@ -382,7 +382,7 @@ export default function App() {
         />
       ) : (
         <>
-          <Header />
+          <Header onOpenAdmin={openAdmin} />
 
           <main id="top" className="flex-1">
             <CatalogSection
@@ -407,17 +407,6 @@ export default function App() {
               onSelectWine={(wine) => setActiveWineId(wine.id)}
             />
           </main>
-
-          <div className="max-w-7xl w-full mx-auto px-5 sm:px-8 pt-6 pb-8 flex justify-end">
-            <button
-              type="button"
-              onClick={openAdmin}
-              aria-label="Staff inventory access"
-              className="text-[11px] text-ink-subtle/45 hover:text-ink-muted transition-colors cursor-pointer select-none"
-            >
-              Staff
-            </button>
-          </div>
 
           <WineDetailDrawer wine={activeWine} onClose={() => setActiveWineId(null)} />
         </>
